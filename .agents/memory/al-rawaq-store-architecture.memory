@@ -1,0 +1,25 @@
+---
+name: al-rawaq-store-architecture
+description: Architecture decisions for the al-rawaq-store artifact (cart/checkout scope, admin auth, product images) — check before extending it.
+---
+
+## Cart & checkout are client-only
+The shopping cart lives entirely in the browser (localStorage in the al-rawaq-store frontend). There is no order/cart backend and no payment integration. "Checkout" only renders an order summary and hands the customer to a WhatsApp deep link (wa.me) to confirm manually with the store owner.
+
+**Why:** The store owner has no need for persisted order history in the admin panel — only product catalog management needs a backend. Scope was deliberately kept small per explicit user request.
+
+**How to apply:** Don't assume there's an orders table or checkout API to extend — if the user later wants persisted orders/payment, that's new scope requiring a real backend addition, not a bug fix.
+
+## Admin auth is a single shared password, not per-user accounts
+artifacts/api-server/src/lib/adminAuth.ts checks a submitted password against the ADMIN_PASSWORD secret and, on match, issues a signed, expiring bearer token (HMAC-SHA256 using SESSION_SECRET, no JWT library). Admin mutation routes (POST/PATCH/DELETE /api/products) require Authorization: Bearer <token> via a requireAdmin middleware.
+
+**Why:** Single-admin use case (one store owner) — a full user-account system (Clerk/Replit Auth) was unnecessary complexity for this request.
+
+**How to apply:** If multi-admin accounts or role-based access are ever requested, that's a real auth-system addition (likely Clerk), not a tweak to this token scheme.
+
+## Product images are local path strings, not uploads/URLs
+The images field on a product is a plain string array like /images/perfume-1.jpg. Validation (both Zod backend schema and the frontend form) intentionally does NOT require URL format — the store owner places image files directly into artifacts/al-rawaq-store/public/images/.
+
+**Why:** The store owner is non-technical and has no image upload flow; requiring z.string().url() rejected valid local paths and confused them.
+
+**How to apply:** Don't add URL-format validation to the image field without deliberately reworking this convention (e.g. if object storage / uploads are added later).
