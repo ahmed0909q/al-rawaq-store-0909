@@ -1,0 +1,3 @@
+# Memory Index
+
+- [Al Rawaq store architecture](al-rawaq-store-architecture.md) — client-only cart/checkout (WhatsApp handoff), shared-password admin auth with signed bearer tokens, local image paths only.
